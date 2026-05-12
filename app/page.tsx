@@ -6,10 +6,10 @@ export default function Home() {
       <div className="w-full max-w-[480px] flex flex-col items-center gap-8">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-text-main">
-            je peux acheter
+            Je peux acheter ?
           </h1>
           <p className="text-text-secondary mt-2">
-            La réponse directe à votre question.
+            Enfin une réponse simple et rapide
           </p>
         </div>
         <ModeSelector />

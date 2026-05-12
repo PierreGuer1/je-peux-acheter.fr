@@ -10,7 +10,7 @@ const modes = [
   {
     href: "/combien-acheter",
     icon: "💶",
-    title: "Qu'est-ce que je peux emprunter ?",
+    title: "Combien je peux emprunter ?",
     subtitle: "Je veux connaître mon budget maximum",
   },
 ];
