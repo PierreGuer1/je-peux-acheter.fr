@@ -7,6 +7,7 @@ import {
   ResultatPeuxAcheter,
   ResultatCombienAcheter,
 } from "@/lib/calcul";
+import { NiveauTaux, TAUX_MARCHE, NIVEAU_LABELS, MOIS_MAJ, getTauxMarche } from "@/lib/tauxMarche";
 import ResultatPeuxAcheterView from "./ResultatPeuxAcheter";
 import ResultatCombienAcheterView from "./ResultatCombienAcheter";
 
@@ -106,7 +107,8 @@ export default function SimulateurForm({ mode }: { mode: Mode }) {
   const [revenus, setRevenus] = useState<Revenu[]>([
     { id: 0, montant: "", locatif: false },
   ]);
-  const [taux, setTaux] = useState("");
+  const [niveau, setNiveau] = useState<NiveauTaux | "personnalise">("moyen");
+  const [taux, setTaux] = useState(() => getTauxMarche(20, "moyen").toString());
   const [duree, setDuree] = useState("20");
   const [charges, setCharges] = useState("");
   const [prix, setPrix] = useState("");
@@ -180,6 +182,12 @@ export default function SimulateurForm({ mode }: { mode: Mode }) {
       );
     }
   }, [revenuTotal, taux, duree, charges, prix, apport, courtage, mode]);
+
+  useEffect(() => {
+    if (niveau !== "personnalise") {
+      setTaux(getTauxMarche(parseInt(duree) || 20, niveau).toString());
+    }
+  }, [niveau, duree]);
 
   useEffect(() => {
     compute();
@@ -283,15 +291,6 @@ export default function SimulateurForm({ mode }: { mode: Mode }) {
         </div>
 
         <div>
-          <Label>Taux du prêt (%) · hors assurance</Label>
-          <DecimalInput
-            value={taux}
-            onChange={setTaux}
-            placeholder="ex. 3.10"
-          />
-        </div>
-
-        <div>
           <Label>Durée du prêt</Label>
           <select
             value={duree}
@@ -303,6 +302,56 @@ export default function SimulateurForm({ mode }: { mode: Mode }) {
             <option value="20">20 ans</option>
             <option value="25">25 ans</option>
           </select>
+        </div>
+
+        <div>
+          <Label>Taux du prêt (%) · hors assurance</Label>
+          <div className="flex gap-1.5 mb-2">
+            {(["bas", "moyen", "haut"] as NiveauTaux[]).map((n) => {
+              const dureeN = parseInt(duree) || 20;
+              const t = TAUX_MARCHE[dureeN]?.[n] ?? TAUX_MARCHE[20][n];
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setNiveau(n)}
+                  className={`flex-1 rounded-lg py-2 px-1 text-center border transition-colors ${
+                    niveau === n
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-card-border bg-input-bg text-text-secondary hover:border-primary/40"
+                  }`}
+                >
+                  <span className="block text-[11px] font-medium leading-tight">{NIVEAU_LABELS[n]}</span>
+                  <span className="block text-[13px] font-semibold mt-0.5">{t.toFixed(2)} %</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setNiveau(niveau === "personnalise" ? "moyen" : "personnalise")}
+              className={`w-10 shrink-0 rounded-lg py-2 flex items-center justify-center border transition-colors ${
+                niveau === "personnalise"
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-dashed border-card-border bg-transparent text-text-disabled hover:border-primary/40 hover:text-text-secondary"
+              }`}
+              title="Taux personnalisé"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+          {niveau === "personnalise" ? (
+            <DecimalInput
+              value={taux}
+              onChange={setTaux}
+              placeholder="ex. 3.10"
+            />
+          ) : (
+            <p className="text-[12px] text-text-secondary">
+              Taux du marché · {MOIS_MAJ} · source : Meilleurtaux
+            </p>
+          )}
         </div>
 
         <div>

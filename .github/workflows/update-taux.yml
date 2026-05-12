@@ -1,0 +1,74 @@
+name: Mise à jour des taux immobiliers
+
+on:
+  schedule:
+    - cron: "0 9 1 * *" # Le 1er de chaque mois à 9h UTC
+  workflow_dispatch: # Lancement manuel possible
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  update-taux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - name: Scraper les taux
+        id: scrape
+        run: node scripts/update-taux.mjs
+        continue-on-error: true
+
+      - name: Vérifier les changements
+        if: steps.scrape.outcome == 'success'
+        id: changes
+        run: |
+          if git diff --quiet lib/tauxMarche.ts; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Créer une PR avec les nouveaux taux
+        if: steps.scrape.outcome == 'success' && steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          MOIS=$(date +"%B %Y" | sed 's/January/janvier/;s/February/février/;s/March/mars/;s/April/avril/;s/May/mai/;s/June/juin/;s/July/juillet/;s/August/août/;s/September/septembre/;s/October/octobre/;s/November/novembre/;s/December/décembre/')
+          BRANCH="auto/taux-${MOIS// /-}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add lib/tauxMarche.ts
+          git commit -m "Mise à jour des taux immobiliers — $MOIS"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "Taux immobiliers — $MOIS" \
+            --body "Mise à jour automatique des taux du marché depuis MeilleurTaux.
+
+          Vérifiez les valeurs avant de merger." \
+            --base main
+
+      - name: Créer une issue si le scraping échoue
+        if: steps.scrape.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          MOIS=$(date +"%Y-%m")
+          EXISTING=$(gh issue list --label "taux" --state open --json number --jq length)
+          if [ "$EXISTING" = "0" ]; then
+            gh issue create \
+              --title "Échec mise à jour taux — $MOIS" \
+              --body "Le scraping automatique des taux a échoué. La structure de la page source a peut-être changé.
+
+          Action requise : mettre à jour manuellement \`lib/tauxMarche.ts\` ou corriger \`scripts/update-taux.mjs\`." \
+              --label "taux"
+          fi
