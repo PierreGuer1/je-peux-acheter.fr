@@ -9,8 +9,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        primary: "#1d4ed8",
+        success: "#16a34a",
+        error: "#dc2626",
+        "text-main": "#111827",
+        "text-secondary": "#6b7280",
+        "text-disabled": "#9ca3af",
+        "card-border": "#e5e7eb",
+        "input-bg": "#f9fafb",
+      },
+      fontFamily: {
+        sans: ["Figtree", "sans-serif"],
       },
     },
   },
