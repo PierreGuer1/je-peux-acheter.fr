@@ -1,4 +1,4 @@
-// Source : MeilleurTaux (API baromètre national) — mai 2026
+// Source : MeilleurTaux (API baromètre national) — juin 2026
 // Mis à jour automatiquement par scripts/update-taux.mjs
 export type NiveauTaux = "bas" | "moyen" | "haut";
 
@@ -15,7 +15,7 @@ export const NIVEAU_LABELS: Record<NiveauTaux, string> = {
   haut: "Taux élevé",
 };
 
-export const MOIS_MAJ = "mai 2026";
+export const MOIS_MAJ = "juin 2026";
 
 export function getTauxMarche(dureeAns: number, niveau: NiveauTaux): number {
   return TAUX_MARCHE[dureeAns]?.[niveau] ?? TAUX_MARCHE[20][niveau];
